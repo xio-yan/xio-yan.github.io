@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Morse Telegraph — 用0鍵打摩斯密碼 (Telegraph)</title>
+  <style>
+    :root{--bg:#0b1220;--card:#0f1724;--muted:#98a0b3;--accent:#19d3ff;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, "Noto Sans TC", system-ui;background:linear-gradient(180deg,#071024 0%, #071628 100%);color:#e6eef8;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+    .wrap{width:100%;max-width:980px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+    h1{margin:0;font-size:20px}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6);}
+    .top{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .telegraph{display:flex;gap:18px;align-items:center}
+    .key{width:140px;height:140px;border-radius:12px;background:linear-gradient(180deg,#0b1a2a,#052033);display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;border:2px solid rgba(255,255,255,0.04);box-shadow:inset 0 -10px 30px rgba(0,0,0,0.6)}
+    .key.pressed{transform:translateY(6px);box-shadow:none}
+    .key .label{font-size:36px;letter-spacing:2px}
+    .indicator{width:14px;height:14px;border-radius:50%;background:var(--muted)}
+    .indicator.on{background:var(--accent);box-shadow:0 0 12px rgba(25,211,255,0.25)}
+    .info{color:var(--muted);font-size:13px}
+    .panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    .panel{background:var(--glass);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    textarea{width:100%;height:120px;background:transparent;border:none;color:inherit;resize:none;font-size:15px}
+    .controls{display:flex;gap:8px;margin-top:8px}
+    button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:inherit;cursor:pointer}
+    .small{font-size:13px;color:var(--muted)}
+    .morse-row{font-family:monospace;font-size:16px;color:#cfefff}
+    footer{margin-top:10px;color:var(--muted);font-size:13px}
+    @media(max-width:720px){.panels{grid-template-columns:1fr}} 
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header class="top">
+        <div>
+          <h1>摩斯電報模擬器 — 用鍵盤 <strong>0</strong> 鍵打電報</h1>
+          <div class="info">短按 ( &lt;200ms ) = • (dot)，長按 ( ≥200ms ) = — (dash)。自動辨識字母與單字間隔。</div>
+        </div>
+        <div>
+          <div class="small">狀態 <span id="statusTxt">準備中</span></div>
+        </div>
+      </header>
+
+      <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap">
+        <div class="telegraph">
+          <div id="teleKey" class="key" tabindex="0" role="button" aria-pressed="false">
+            <div class="label">0</div>
+            <div class="small">按住 0 鍵/點擊此處</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+            <div class="indicator" id="led"></div>
+            <div class="small">輸入指示燈</div>
+          </div>
+        </div>
+
+        <div style="flex:1;min-width:280px">
+          <div class="panel">
+            <div class="small">目前序列 (• = dot, — = dash)</div>
+            <div class="morse-row" id="currentSeq">（尚無輸入）</div>
+            <div class="controls">
+              <button id="btnBack">刪除最後一個</button>
+              <button id="btnDecode">立即解碼目前字</button>
+              <button id="btnClear">清除所有</button>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:10px">
+            <div class="small">翻譯結果 (English)</div>
+            <textarea id="output" readonly placeholder="解碼結果會顯示在這裡..."></textarea>
+            <div class="controls">
+              <button id="btnCopy">複製</button>
+              <button id="btnDownload">下載為文字檔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panels">
+        <div class="panel">
+          <div class="small">按鍵操作說明</div>
+          <ul class="small">
+            <li>使用鍵盤 <strong>0</strong> 鍵或點擊畫面中的按鍵來輸入摩斯碼。</li>
+            <li>短按代表點 (•)，長按代表劃 (—)。閒置時會自動以時間判斷字母與單字分隔。</li>
+            <li>也可按下 <strong>Backspace</strong> 刪除最後一個號誌，或按 <strong>Space</strong> 強制加入單字分隔。</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="small">已支援的摩斯對照表（部分）</div>
+          <pre style="font-size:13px;overflow:auto;max-height:180px">A  •—     N  —•     0  ————
+B  —•••   O  ———    1  •————
+C  —•—•   P  •——•   2  ••———
+D  —••    Q  ———•   3  •••——
+E  •      R  •—•    4  ••••—
+F  ••—•   S  •••    5  •••••
+G  ——•    T  —      6  —••••
+H  ••••   U  ••—    7  ——•••
+I  ••     V  •••—   8  ——•••
+J  •———   W  •——    9  ———•
+
+Punctuation: . (.) •—•—•—   , (,) ——••——  ? (?) ••——••</pre>
+        </div>
+      </div>
+
+      <footer>
+        小提示：系統會使用以下預設時間閾值：點/劃切換 = 200ms；符號間隔判斷 = 300ms；字母結束判定 = 700ms；單字空格 = 1400ms。你可以在程式碼中調整這些值。
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // MORSE MAP
+    const MORSE = {
+      '.-':'A','-...':'B','-.-.':'C','-..':'D','.':'E','..-.':'F','--.':'G','....':'H','..':'I','.---':'J','-.-':'K','.-..':'L','--':'M','-.':'N','---':'O','.--.':'P','--.-':'Q','.-.':'R','...':'S','-':'T','..-':'U','...-':'V','.--':'W','-..-':'X','-.--':'Y','--..':'Z',
+      '.----':'1','..---':'2','...--':'3','....-':'4','.....':'5','-....':'6','--...':'7','---..':'8','----.':'9','-----':'0',
+      '.-.-.-':'.','--..--':',','..--..':'?','-.-.--':'!','---...':':','-.-.-.':';','-....-':'-','.-..-.':'"','-.--.':'(','-.--.-':')'
+    };
+
+    // thresholds (ms)
+    const DOT_DASH_THRESHOLD = 200;   // press duration under this -> dot
+    const SYMBOL_GAP = 300;           // gap between symbols inside a letter
+    const LETTER_GAP = 700;           // when to commit current morse to a letter
+    const WORD_GAP = 1400;           // additional gap => word space
+
+    const teleKey = document.getElementById('teleKey');
+    const led = document.getElementById('led');
+    const currentSeq = document.getElementById('currentSeq');
+    const output = document.getElementById('output');
+    const statusTxt = document.getElementById('statusTxt');
+
+    let isPressed = false;
+    let pressStart = 0;
+    let symbolTimer = null; // detect end of letter
+    let wordTimer = null;
+    let currentMorse = ''; // current letter morse like '.-'
+    let fullMorseSequence = ''; // human readable sequence of dots/dashes and spaces
+
+    // audio: simple click/beep
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = AudioCtx ? new AudioCtx() : null;
+    let osc = null;
+
+    function startTone(){
+      if(!audioCtx) return;
+      osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 600;
+      gain.gain.value = 0.04;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start();
+    }
+    function stopTone(){ if(osc){osc.stop();osc.disconnect();osc=null;} }
+
+    function markPressed(){ teleKey.classList.add('pressed'); teleKey.setAttribute('aria-pressed','true'); led.classList.add('on'); statusTxt.textContent='按下中'; }
+    function markReleased(){ teleKey.classList.remove('pressed'); teleKey.setAttribute('aria-pressed','false'); led.classList.remove('on'); statusTxt.textContent='等待中'; }
+
+    // commit currentMorse to output if letter gap reached
+    function commitLetter(){
+      if(!currentMorse) return;
+      const letter = MORSE[currentMorse] || '·'; // unknown -> dot placeholder
+      output.value += letter;
+      fullMorseSequence += ' / ';
+      currentMorse = '';
+      updateCurrentSeq();
+    }
+
+    function commitWord(){
+      commitLetter();
+      output.value += ' ';
+    }
+
+    function updateCurrentSeq(){
+      currentSeq.textContent = fullMorseSequence + (currentMorse || '(尚無輸入)');
+    }
+
+    function addSymbol(sym){
+      currentMorse += sym;
+      fullMorseSequence += (sym === '.'? '•':'—');
+      updateCurrentSeq();
+
+      // reset timers
+      if(symbolTimer) clearTimeout(symbolTimer);
+      if(wordTimer) clearTimeout(wordTimer);
+
+      symbolTimer = setTimeout(()=>{
+        // no new symbol within SYMBOL_GAP -> still within letter? wait for LETTER_GAP
+        // set letter timer to commit
+        symbolTimer = null;
+        wordTimer = setTimeout(()=>{
+          // commit letter
+          commitLetter();
+          wordTimer = setTimeout(()=>{ commitWord(); }, WORD_GAP - LETTER_GAP);
+        }, LETTER_GAP - SYMBOL_GAP);
+      }, SYMBOL_GAP);
+    }
+
+    // handle press start and end
+    function handlePressStart(){
+      if(isPressed) return;
+      isPressed = true;
+      pressStart = performance.now();
+      markPressed();
+      startTone();
+    }
+    function handlePressEnd(){
+      if(!isPressed) return;
+      isPressed = false;
+      const dur = performance.now() - pressStart;
+      stopTone();
+      markReleased();
+      // decide dot or dash
+      const sym = dur < DOT_DASH_THRESHOLD ? '.' : '-';
+      addSymbol(sym);
+    }
+
+    // keyboard listeners
+    window.addEventListener('keydown', (e)=>{
+      if(e.repeat) return; // ignore repeats
+      if(e.key === '0'){
+        e.preventDefault();
+        handlePressStart();
+      }
+      if(e.key === 'Backspace'){
+        // remove last output char
+        e.preventDefault();
+        const s = output.value;
+        output.value = s.slice(0,-1);
+      }
+      if(e.code === 'Space'){
+        e.preventDefault();
+        // force word gap
+        commitWord();
+      }
+    });
+    window.addEventListener('keyup', (e)=>{
+      if(e.key === '0'){
+        e.preventDefault();
+        handlePressEnd();
+      }
+    });
+
+    // mouse/touch support on on-screen key
+    teleKey.addEventListener('pointerdown',(e)=>{ e.preventDefault(); handlePressStart(); });
+    teleKey.addEventListener('pointerup',(e)=>{ e.preventDefault(); handlePressEnd(); });
+    teleKey.addEventListener('pointerleave',(e)=>{ if(isPressed){ handlePressEnd(); } });
+
+    // control buttons
+    document.getElementById('btnBack').addEventListener('click',()=>{
+      // remove last symbol char from fullMorseSequence if it's a dot/dash
+      if(currentMorse.length>0){ currentMorse = currentMorse.slice(0,-1); fullMorseSequence = fullMorseSequence.replace(/(•|—)$/,''); updateCurrentSeq(); return; }
+      // else remove last letter from output
+      output.value = output.value.slice(0,-1);
+    });
+    document.getElementById('btnDecode').addEventListener('click',()=>{ commitLetter(); });
+    document.getElementById('btnClear').addEventListener('click',()=>{ currentMorse=''; fullMorseSequence=''; output.value=''; updateCurrentSeq(); });
+    document.getElementById('btnCopy').addEventListener('click',()=>{ navigator.clipboard.writeText(output.value).then(()=>{ statusTxt.textContent='已複製'; setTimeout(()=>statusTxt.textContent='等待中',900); }); });
+    document.getElementById('btnDownload').addEventListener('click',()=>{
+      const blob = new Blob([output.value],{type:'text/plain'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='morse_decode.txt'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // initialize
+    updateCurrentSeq();
+    statusTxt.textContent='等待中';
+
+    // Accessibility: focus styles for keyboard
+    teleKey.addEventListener('focus',(e)=>teleKey.style.outline='2px solid rgba(25,211,255,0.18)');
+    teleKey.addEventListener('blur',(e)=>teleKey.style.outline='none');
+  </script>
+</body>
+</html>
