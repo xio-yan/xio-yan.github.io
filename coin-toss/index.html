@@ -6,260 +6,32 @@
   <meta name="theme-color" content="#0b0d12" />
   <title>拋硬幣</title>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg:#0b0d12;
-      --card:#141821;
-      --text:#f5f7fb;
-      --muted:#9aa4b2;
-      --line:rgba(255,255,255,.10);
-      --gold-1:#fff1a6;
-      --gold-2:#e6b94f;
-      --gold-3:#9a691d;
-    }
-
-    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-
-    html, body {
-      margin:0;
-      width:100%;
-      min-height:100%;
-      background:#050609;
-      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang TC","Noto Sans TC",Arial,sans-serif;
-      overscroll-behavior:none;
-    }
-
-    body {
-      min-height:100dvh;
-      display:flex;
-      justify-content:center;
-      overflow:hidden;
-    }
-
-    .app {
-      position:relative;
-      width:min(100vw,430px);
-      height:100dvh;
-      min-height:620px;
-      overflow:hidden;
-      background:
-        radial-gradient(circle at 50% 38%, rgba(255,213,107,.10), transparent 30%),
-        linear-gradient(180deg,#0e1118 0%,var(--bg) 100%);
-      color:var(--text);
-      isolation:isolate;
-      touch-action:manipulation;
-      user-select:none;
-      -webkit-user-select:none;
-    }
-
-    .topbar {
-      position:absolute;
-      z-index:20;
-      top:0;
-      left:0;
-      right:0;
-      padding:calc(env(safe-area-inset-top) + 18px) 20px 0;
-      text-align:center;
-      pointer-events:none;
-    }
-
-    h1 {
-      margin:0;
-      font-size:23px;
-      letter-spacing:.04em;
-      font-weight:750;
-    }
-
-    .subtitle {
-      margin-top:6px;
-      color:var(--muted);
-      font-size:13px;
-    }
-
-    .stage {
-      position:absolute;
-      inset:0;
-      display:grid;
-      place-items:center;
-      perspective:900px;
-      z-index:5;
-    }
-
-    .coin-wrap {
-      width:180px;
-      height:180px;
-      position:relative;
-      transform-style:preserve-3d;
-      will-change:transform;
-    }
-
-    .coin-wrap.tossing {
-      animation:tossUp .95s cubic-bezier(.16,.72,.28,1);
-    }
-
-    .coin {
-      position:absolute;
-      inset:0;
-      border-radius:50%;
-      transform-style:preserve-3d;
-      will-change:transform;
-      transition:transform 1s cubic-bezier(.17,.67,.22,1);
-      filter:drop-shadow(0 22px 24px rgba(0,0,0,.42));
-    }
-
-    .face {
-      position:absolute;
-      inset:0;
-      display:grid;
-      place-items:center;
-      border-radius:50%;
-      backface-visibility:hidden;
-      -webkit-backface-visibility:hidden;
-      border:5px solid var(--gold-3);
-      background:
-        radial-gradient(circle at 34% 28%, rgba(255,255,255,.9) 0 3%, transparent 4%),
-        radial-gradient(circle at 38% 32%, var(--gold-1), var(--gold-2) 56%, #b67a20 100%);
-      box-shadow:
-        inset 0 0 0 5px rgba(255,255,255,.18),
-        inset 0 0 0 10px rgba(112,70,6,.18),
-        0 0 0 2px #7b5114;
-    }
-
-    .back { transform:rotateY(180deg); }
-
-    .face::after {
-      content:"";
-      position:absolute;
-      inset:17px;
-      border-radius:50%;
-      border:2px dashed rgba(104,61,4,.42);
-    }
-
-    .symbol {
-      position:relative;
-      z-index:2;
-      width:102px;
-      height:102px;
-      display:grid;
-      place-items:center;
-      border-radius:50%;
-      border:3px solid rgba(98,57,5,.52);
-      color:#815211;
-      text-shadow:0 1px 0 rgba(255,255,255,.42);
-      font-size:42px;
-      font-weight:900;
-      letter-spacing:.03em;
-    }
-
-    .back .symbol { font-size:34px; }
-
-    @keyframes tossUp {
-      0%   { transform:translateY(0) scale(1); }
-      35%  { transform:translateY(-145px) scale(.92); }
-      72%  { transform:translateY(12px) scale(1.03); }
-      100% { transform:translateY(0) scale(1); }
-    }
-
-    .result {
-      position:absolute;
-      z-index:15;
-      left:20px;
-      right:20px;
-      top:calc(50% + 145px);
-      text-align:center;
-      pointer-events:none;
-    }
-
-    .result-main {
-      min-height:34px;
-      font-size:28px;
-      font-weight:800;
-      letter-spacing:.08em;
-    }
-
-    .result-sub {
-      margin-top:5px;
-      color:var(--muted);
-      font-size:13px;
-    }
-
-    .zones {
-      position:absolute;
-      inset:0;
-      z-index:10;
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      grid-template-rows:1fr 1fr;
-      pointer-events:none;
-    }
-
-    .zone {
-      position:relative;
-      border-color:var(--line);
-    }
-
-    .zone.random {
-      grid-row:1 / span 2;
-      border-right:1px dashed var(--line);
-    }
-
-    .zone.heads { border-bottom:1px dashed var(--line); }
-
-    .zone-label {
-      position:absolute;
-      padding:7px 9px;
-      border:1px solid var(--line);
-      border-radius:999px;
-      background:rgba(8,10,15,.38);
-      backdrop-filter:blur(10px);
-      -webkit-backdrop-filter:blur(10px);
-      color:rgba(255,255,255,.60);
-      font-size:11px;
-      white-space:nowrap;
-    }
-
-    .random .zone-label { left:13px; top:50%; transform:translateY(-50%); }
-    .heads .zone-label  { right:13px; top:26%; }
-    .tails .zone-label  { right:13px; bottom:26%; }
-
-    .hint {
-      position:absolute;
-      z-index:25;
-      left:16px;
-      right:16px;
-      bottom:calc(env(safe-area-inset-bottom) + 16px);
-      padding:12px 14px;
-      border:1px solid var(--line);
-      border-radius:16px;
-      background:rgba(17,21,29,.78);
-      backdrop-filter:blur(14px);
-      -webkit-backdrop-filter:blur(14px);
-      text-align:center;
-      font-size:12px;
-      line-height:1.5;
-      color:#cbd2dc;
-      pointer-events:none;
-    }
-
-    .flash {
-      position:absolute;
-      inset:0;
-      z-index:4;
-      opacity:0;
-      background:radial-gradient(circle at 50% 42%, rgba(255,225,146,.18), transparent 40%);
-      pointer-events:none;
-    }
-
-    .flash.on { animation:flash .55s ease-out; }
-    @keyframes flash { 0%{opacity:0} 35%{opacity:1} 100%{opacity:0} }
-
-    @media (min-width:431px) {
-      .app { box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 30px 80px rgba(0,0,0,.55); }
-    }
-
-    @media (prefers-reduced-motion:reduce) {
-      .coin, .coin-wrap { transition:none !important; animation-duration:.01ms !important; }
-    }
+    :root{color-scheme:dark;--bg:#0b0d12;--text:#f5f7fb;--muted:#9aa4b2;--gold1:#fff1a6;--gold2:#e6b94f;--gold3:#9a691d}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;width:100%;min-height:100%;background:#050609;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang TC","Noto Sans TC",Arial,sans-serif;overscroll-behavior:none}
+    body{min-height:100dvh;display:flex;justify-content:center;overflow:hidden}
+    .app{position:relative;width:min(100vw,430px);height:100dvh;min-height:620px;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(255,213,107,.10),transparent 30%),linear-gradient(180deg,#0e1118 0%,var(--bg) 100%);color:var(--text);isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+    .topbar{position:absolute;z-index:20;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 18px) 20px 0;text-align:center;pointer-events:none}
+    h1{margin:0;font-size:23px;letter-spacing:.04em;font-weight:750}
+    .subtitle{margin-top:6px;color:var(--muted);font-size:13px}
+    .stage{position:absolute;inset:0;display:grid;place-items:center;perspective:900px;z-index:5}
+    .coin-wrap{width:180px;height:180px;position:relative;transform-style:preserve-3d;will-change:transform}
+    .coin-wrap.tossing{animation:tossUp .95s cubic-bezier(.16,.72,.28,1)}
+    .coin{position:absolute;inset:0;border-radius:50%;transform-style:preserve-3d;will-change:transform;transition:transform 1s cubic-bezier(.17,.67,.22,1);filter:drop-shadow(0 22px 24px rgba(0,0,0,.42))}
+    .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid var(--gold3);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.9) 0 3%,transparent 4%),radial-gradient(circle at 38% 32%,var(--gold1),var(--gold2) 56%,#b67a20 100%);box-shadow:inset 0 0 0 5px rgba(255,255,255,.18),inset 0 0 0 10px rgba(112,70,6,.18),0 0 0 2px #7b5114}
+    .back{transform:rotateY(180deg)}
+    .face::after{content:"";position:absolute;inset:17px;border-radius:50%;border:2px dashed rgba(104,61,4,.42)}
+    .symbol{position:relative;z-index:2;width:102px;height:102px;display:grid;place-items:center;border-radius:50%;border:3px solid rgba(98,57,5,.52);color:#815211;text-shadow:0 1px 0 rgba(255,255,255,.42);font-size:42px;font-weight:900;letter-spacing:.03em}
+    .back .symbol{font-size:34px}
+    @keyframes tossUp{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-145px) scale(.92)}72%{transform:translateY(12px) scale(1.03)}100%{transform:translateY(0) scale(1)}}
+    .result{position:absolute;z-index:15;left:20px;right:20px;top:calc(50% + 145px);text-align:center;pointer-events:none}
+    .result-main{min-height:34px;font-size:28px;font-weight:800;letter-spacing:.08em}
+    .result-sub{margin-top:5px;color:var(--muted);font-size:13px}
+    .notice{position:absolute;z-index:25;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9px);text-align:center;color:rgba(255,255,255,.34);font-size:10px;letter-spacing:.02em;pointer-events:none}
+    .flash{position:absolute;inset:0;z-index:4;opacity:0;background:radial-gradient(circle at 50% 42%,rgba(255,225,146,.18),transparent 40%);pointer-events:none}
+    .flash.on{animation:flash .55s ease-out}@keyframes flash{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+    @media(min-width:431px){.app{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 30px 80px rgba(0,0,0,.55)}}
+    @media(prefers-reduced-motion:reduce){.coin,.coin-wrap{transition:none!important;animation-duration:.01ms!important}}
   </style>
 </head>
 <body>
@@ -282,87 +54,61 @@
 
     <div class="result">
       <div class="result-main" id="resultMain">準備好了</div>
-      <div class="result-sub" id="resultSub">左側隨機｜右上正面｜右下反面</div>
+      <div class="result-sub" id="resultSub">點一下開始</div>
     </div>
 
-    <div class="zones" aria-hidden="true">
-      <div class="zone random"><span class="zone-label">隨機區</span></div>
-      <div class="zone heads"><span class="zone-label">指定正面</span></div>
-      <div class="zone tails"><span class="zone-label">指定反面</span></div>
-    </div>
-
-    <div class="hint">操作區域會明確顯示：左半邊＝隨機，右上＝正面，右下＝反面。</div>
+    <div class="notice">演示模式：結果可能受操作控制</div>
   </main>
 
   <script>
-    (() => {
-      const app = document.getElementById('app');
-      const coin = document.getElementById('coin');
-      const coinWrap = document.getElementById('coinWrap');
-      const resultMain = document.getElementById('resultMain');
-      const resultSub = document.getElementById('resultSub');
-      const flash = document.getElementById('flash');
+    (()=>{
+      const app=document.getElementById('app');
+      const coin=document.getElementById('coin');
+      const coinWrap=document.getElementById('coinWrap');
+      const resultMain=document.getElementById('resultMain');
+      const resultSub=document.getElementById('resultSub');
+      const flash=document.getElementById('flash');
+      let busy=false,turns=0;
 
-      let busy = false;
-      let turns = 0;
+      function vibrate(pattern){if('vibrate' in navigator)navigator.vibrate(pattern)}
 
-      function vibrate(pattern) {
-        if ('vibrate' in navigator) navigator.vibrate(pattern);
+      function chooseResult(x,y,rect){
+        const localX=x-rect.left;
+        const localY=y-rect.top;
+        if(localX<rect.width/2){return Math.random()<.5?'heads':'tails'}
+        return localY<rect.height/2?'heads':'tails';
       }
 
-      function chooseResult(x, y, rect) {
-        const localX = x - rect.left;
-        const localY = y - rect.top;
-
-        if (localX < rect.width / 2) {
-          return {
-            side: Math.random() < 0.5 ? 'heads' : 'tails',
-            mode: '隨機'
-          };
-        }
-
-        if (localY < rect.height / 2) {
-          return { side: 'heads', mode: '指定正面' };
-        }
-
-        return { side: 'tails', mode: '指定反面' };
-      }
-
-      function toss(side, mode) {
-        if (busy) return;
-        busy = true;
-
-        resultMain.textContent = '拋擲中…';
-        resultSub.textContent = mode;
+      function toss(side){
+        if(busy)return;
+        busy=true;
+        resultMain.textContent='拋擲中…';
+        resultSub.textContent='';
         vibrate(18);
-
         coinWrap.classList.remove('tossing');
         flash.classList.remove('on');
         void coinWrap.offsetWidth;
         coinWrap.classList.add('tossing');
         flash.classList.add('on');
-
-        const extraSpins = 6 + Math.floor(Math.random() * 3);
-        turns += extraSpins * 360;
-        const finalAngle = side === 'heads' ? 0 : 180;
-        coin.style.transform = `rotateY(${turns + finalAngle}deg) rotateX(${extraSpins * 18}deg)`;
-
-        setTimeout(() => {
-          resultMain.textContent = side === 'heads' ? '正面' : '反面';
-          resultSub.textContent = `${mode}結果`;
-          vibrate([18, 40, 22]);
-          busy = false;
-        }, 1000);
+        const extraSpins=6+Math.floor(Math.random()*3);
+        turns+=extraSpins*360;
+        const finalAngle=side==='heads'?0:180;
+        coin.style.transform=`rotateY(${turns+finalAngle}deg) rotateX(${extraSpins*18}deg)`;
+        setTimeout(()=>{
+          resultMain.textContent=side==='heads'?'正面':'反面';
+          resultSub.textContent='點一下再拋一次';
+          vibrate([18,40,22]);
+          busy=false;
+        },1000);
       }
 
-      app.addEventListener('pointerdown', (event) => {
-        if (event.button !== undefined && event.button !== 0) return;
-        const rect = app.getBoundingClientRect();
-        const result = chooseResult(event.clientX, event.clientY, rect);
-        toss(result.side, result.mode);
-      }, { passive:true });
+      app.addEventListener('pointerdown',event=>{
+        if(event.button!==undefined&&event.button!==0)return;
+        const rect=app.getBoundingClientRect();
+        toss(chooseResult(event.clientX,event.clientY,rect));
+      },{passive:true});
 
-      document.addEventListener('contextmenu', (event) => event.preventDefault());
+      document.addEventListener('contextmenu',event=>event.preventDefault());
     })();
   </script>
 </body>
